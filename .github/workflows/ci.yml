@@ -1,0 +1,46 @@
+# CI/CD: every push and pull request runs the offline tests (no API key, no network).
+# Pushes to main also run demo mode end to end with the real libraries, then deploy to Cloud Run.
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Unit + orchestration + production tests (fakes, no key)
+        run: |
+          python tests/offline/run_all.py
+      - name: Demo mode end to end (real LangGraph + MCP servers)
+        run: |
+          pip install -r requirements.lock.txt   # the same pinned versions the image installs
+          python tests/test_planner_ui.py
+          python tests/run_demo_mode.py                       # long-lived HTTP servers (production mode)
+          MCP_TRANSPORT=stdio python tests/run_demo_mode.py   # per-turn stdio servers still work
+          python tests/test_mcp_http.py                       # session isolation, bad ids, restart
+      - name: Load gate (demo mode, 10 concurrent users)
+        run: python ops/load_test.py --users 10 --rounds 1 --max-p95 5
+      - name: Prompt change needs a version bump
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin ${{ github.base_ref }} --depth=1
+          if git diff --name-only origin/${{ github.base_ref }} | grep -q agent/prompts.py; then
+            git diff origin/${{ github.base_ref }} -- agent/prompts.py | grep -q '^+PROMPT_VERSION' \
+              || { echo "agent/prompts.py changed: bump PROMPT_VERSION"; exit 1; }
+          fi
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: PROJECT_ID=${{ vars.GCP_PROJECT_ID }} ./deploy/deploy_cloud_run.sh

@@ -1,0 +1,9 @@
+{
+  "note": "Demo forecast for Boston (sample data). Set WEATHER_LIVE=1 to call the Open-Meteo forecast API instead.",
+  "days": {
+    "2026-11-19": {"summary": "Partly cloudy, dry", "high_c": 11, "low_c": 4, "hourly": [{"hour": 9, "temp_c": 6, "precip_prob": 5, "conditions": "Partly cloudy"}, {"hour": 12, "temp_c": 10, "precip_prob": 5, "conditions": "Partly cloudy"}, {"hour": 15, "temp_c": 11, "precip_prob": 10, "conditions": "Cloudy"}, {"hour": 18, "temp_c": 8, "precip_prob": 10, "conditions": "Cloudy"}]},
+    "2026-11-20": {"summary": "Sunny and cool", "high_c": 10, "low_c": 3, "hourly": [{"hour": 9, "temp_c": 5, "precip_prob": 0, "conditions": "Sunny"}, {"hour": 12, "temp_c": 9, "precip_prob": 0, "conditions": "Sunny"}, {"hour": 15, "temp_c": 10, "precip_prob": 0, "conditions": "Sunny"}, {"hour": 18, "temp_c": 7, "precip_prob": 5, "conditions": "Clear"}]},
+    "2026-11-21": {"summary": "Rain from about 12:00 to 19:00", "high_c": 9, "low_c": 6, "hourly": [{"hour": 9, "temp_c": 7, "precip_prob": 20, "conditions": "Cloudy"}, {"hour": 12, "temp_c": 8, "precip_prob": 70, "conditions": "Light rain"}, {"hour": 13, "temp_c": 8, "precip_prob": 80, "conditions": "Rain"}, {"hour": 15, "temp_c": 9, "precip_prob": 85, "conditions": "Rain"}, {"hour": 18, "temp_c": 8, "precip_prob": 60, "conditions": "Light rain"}, {"hour": 21, "temp_c": 7, "precip_prob": 20, "conditions": "Cloudy"}]},
+    "2026-11-22": {"summary": "Cloudy, dry", "high_c": 8, "low_c": 2, "hourly": [{"hour": 9, "temp_c": 4, "precip_prob": 10, "conditions": "Cloudy"}, {"hour": 12, "temp_c": 7, "precip_prob": 10, "conditions": "Cloudy"}, {"hour": 15, "temp_c": 8, "precip_prob": 10, "conditions": "Cloudy"}]}
+  }
+}

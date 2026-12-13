@@ -1,0 +1,13 @@
+[theme]
+primaryColor = "#1F5F73"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF3F4"
+textColor = "#13232B"
+font = "sans serif"
+
+[server]
+runOnSave = false
+
+[client]
+toolbarMode = "minimal"   # no developer menu or Deploy button for travelers
+showErrorDetails = "none"

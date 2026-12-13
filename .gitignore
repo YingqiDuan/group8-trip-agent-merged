@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+.DS_Store
+.agents/
+.claude/
+.codex/
+*.pptx
+demo_state/
+__pycache__/
+*.pyc
+.venv/
+logs/
+requirements.lock.txt.bak

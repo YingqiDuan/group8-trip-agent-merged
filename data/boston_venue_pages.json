@@ -1,0 +1,15 @@
+{
+  "note": "Demo snapshot of each venue's own web page (sample data). In the full design this is fetched from the official page on demand.",
+  "pages": {
+    "neaq": {"price_adult_usd": 37.95, "last_updated": "2026-11-21T08:10", "closures": {"2026-11-21": "Closed today for unplanned facility maintenance (notice posted 08:10). Tickets for today will be refunded."}},
+    "mfa": {"price_adult_usd": 30.00, "last_updated": "2026-11-02T09:00", "closures": {}},
+    "teaparty": {"price_adult_usd": 39.95, "last_updated": "2026-11-01T12:00", "closures": {}},
+    "oldstate": {"price_adult_usd": 15.00, "last_updated": "2026-10-30T10:00", "closures": {}},
+    "paulrevere": {"price_adult_usd": 6.00, "last_updated": "2026-10-28T10:00", "closures": {}},
+    "faneuil": {"price_adult_usd": 0.00, "last_updated": "2026-11-03T08:00", "closures": {}},
+    "publicmarket": {"price_adult_usd": 0.00, "last_updated": "2026-11-03T08:00", "closures": {}},
+    "ica": {"price_adult_usd": 20.00, "last_updated": "2026-11-01T09:00", "closures": {}},
+    "gardner": {"price_adult_usd": 22.00, "last_updated": "2026-11-01T09:00", "closures": {}},
+    "mos": {"price_adult_usd": 33.00, "last_updated": "2026-11-01T09:00", "closures": {}}
+  }
+}

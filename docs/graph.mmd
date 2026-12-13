@@ -1,0 +1,24 @@
+%% LangGraph topology of agent/graph.py (regenerate with: python -m agent.export_graph > docs/graph.mmd)
+flowchart TD
+    START([start]) --> router
+    router --> load_context
+    load_context -- stage other --> redirect
+    load_context -- intake and fields missing --> intake
+    load_context -- plan / compare / book / monitor / onsite --> agent
+    redirect --> END([end])
+    intake --> validate
+    agent -- tool calls --> tools
+    tools --> agent
+    agent -- request_booking --> prepare_approval
+    agent -- final reply --> validate
+    prepare_approval -- summary ready --> approval_gate
+    prepare_approval -- offer missing or already booked --> agent
+    approval_gate -- confirmed --> recheck
+    approval_gate -- cancelled or new message --> agent
+    recheck -- price or terms changed --> approval_gate
+    recheck -- unchanged --> purchase
+    recheck -- unavailable or already booked --> agent
+    purchase -- booked, or timeout then order_lookup --> agent
+    purchase -- PRICE_CHANGED --> approval_gate
+    validate -- problems, first time --> agent
+    validate -- ok --> END

@@ -1,0 +1,55 @@
+{
+  "trip_id": "BOS-2026-11",
+  "city": "Boston",
+  "start_date": "2026-11-19",
+  "end_date": "2026-11-22",
+  "travelers": 2,
+  "budget_usd": 2000.0,
+  "itinerary": [
+    {
+      "date": "2026-11-21",
+      "time": "13:00",
+      "activity": "New England Aquarium",
+      "place_id": "neaq",
+      "cost_usd": 75.9,
+      "status": "planned"
+    },
+    {
+      "date": "2026-11-21",
+      "time": "15:35",
+      "activity": "Museum of Fine Arts (timed entry)",
+      "place_id": "mfa",
+      "cost_usd": 60.0,
+      "status": "booked",
+      "order_id": "ord_mfa_1535"
+    },
+    {
+      "date": "2026-11-21",
+      "time": "18:30",
+      "activity": "Dinner in Back Bay",
+      "place_id": "bbnoodle",
+      "cost_usd": null,
+      "status": "planned"
+    }
+  ],
+  "orders": [
+    {
+      "order_id": "ord_mfa_1535",
+      "confirmation": "MFA-7Q2K9",
+      "provider": "MFA Tickets",
+      "item": "Museum of Fine Arts timed entry, 2 adults",
+      "offer_id": "off_t1",
+      "kind": "ticket",
+      "date": "2026-11-21",
+      "time": "15:35",
+      "quantity": 1,
+      "total_usd": 60.0,
+      "cancellation": "Non-refundable",
+      "status": "confirmed",
+      "idempotency_key": "BOS-2026-11-off_t1-1",
+      "created_at": "2026-11-02T09:14",
+      "booked_via": "this app, approved by the traveler"
+    }
+  ],
+  "alerts": []
+}

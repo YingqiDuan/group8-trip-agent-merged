@@ -1,0 +1,9 @@
+# Orchestration and model
+langgraph>=1.1
+langchain[mcp]>=1.4      # MCPAdapter (beta) + FastMCP, used for both the servers and the client
+langchain-anthropic>=1.7.8
+# UI
+streamlit>=1.68.0
+pydeck>=0.9
+python-dotenv>=1.0
+requests>=2.32
