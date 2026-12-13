@@ -131,7 +131,7 @@ def review_page(trip, pending, change, reset):
 def _compare(trip, offers, results, remaining):
     if len(offers) < 2 or config.DEMO_MODE or not config.IS_GEMINI:
         return
-    if st.button("Compare with AI", help="Share price, rating, terms, distance and remaining budget with the AI service."):
+    if st.button("Compare with AI", icon=":material/auto_awesome:", help="Share price, rating, terms, distance and remaining budget with the AI service."):
         results.pop("pick", None)
         try:
             with st.spinner("Comparing value and fit…"):
@@ -143,7 +143,7 @@ def _compare(trip, offers, results, remaining):
             st.warning("AI comparison is unavailable. You can still review the provider prices below.")
     if results.get("pick"):
         index = results["pick"][0]
-        with st.container(border=True):
+        with st.container(key="offercard_pick"):
             _recommendation(offers, remaining, results["pick"])
             _offer_details(trip, offers[index], index)
             if st.button("Review AI pick"):
@@ -202,7 +202,8 @@ def show_offers(trip, pid, qty):
     results = st.session_state.get("live_results", {})
     if results.get("key") != key:
         results = {}
-    if st.button("Refresh prices" if results else "Search live offers", type="primary"):
+    if st.button("Refresh prices" if results else "Search live offers", type="primary",
+                 icon=":material/refresh:" if results else ":material/search:"):
         st.session_state.pop("live_results", None)
         results = {}
         try:
@@ -238,7 +239,7 @@ def show_offers(trip, pid, qty):
     for i, o in enumerate(offers):
         if i == selected:
             continue
-        with st.container(border=True):
+        with st.container(key=f"offercard_{i}"):
             _offer_details(trip, o, i)
-            if st.button("Review offer", key=f"offer_{i}_{results['fetched']}"):
+            if st.button("Review offer", key=f"offer_{i}_{results['fetched']}", icon=":material/arrow_forward:"):
                 _review_offer(trip, o, results["fetched"])

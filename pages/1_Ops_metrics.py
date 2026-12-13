@@ -15,10 +15,13 @@ import streamlit as st  # noqa: E402
 from agent import config  # noqa: E402
 from agent import observability as obs  # noqa: E402
 from agent import planner_metrics  # noqa: E402
+from agent import ui_theme  # noqa: E402
 from agent.text import public_text  # noqa: E402
 
-st.set_page_config(page_title="Ops metrics · Trip agent", page_icon="📈", layout="wide")
-st.title("Ops metrics")
+st.set_page_config(page_title="Ops metrics · Trip Agent", page_icon="📈", layout="wide")
+ui_theme.apply()
+ui_theme.hero("Ops metrics", "Health, quality, latency, cost and traveler feedback from this instance's logs.",
+              eyebrow="Operations")
 
 if config.ADMIN_PASSWORD and st.session_state.get("admin_ok") is not True:
     pw = st.text_input("Admin password", type="password")

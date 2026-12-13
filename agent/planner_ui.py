@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import pydeck as pdk
 import streamlit as st
 
-from . import config, guard, planner, store, trip_services, trip_tools_ui
+from . import config, guard, planner, store, trip_services, trip_tools_ui, ui_theme
 from . import planner_metrics as metrics
 
 
@@ -94,42 +94,69 @@ def _map(city, stops):
     st.pydeck_chart(deck, height=340)
 
 
+DEST_TYPES = {"All": None, "US cities": "city", "Parks": "national_park", "Islands": "island", "Global": "international"}
+POPULAR = ["new-york", "san-francisco", "paris", "tokyo", "yosemite", "maui", "london", "chicago"]
+
+
+def _pick_destination(city_id):
+    st.session_state.dest_type = "All"
+    st.session_state.dest_city = city_id
+
+
 def _create():
-    st.title("Plan a trip")
-    st.caption("Choose a destination and dates to build a day-by-day itinerary with real places.")
+    ui_theme.hero("Plan your next trip in minutes",
+                  "Pick a destination and dates. We group real nearby places into an easy day-by-day plan "
+                  "you can edit, book and take with you.",
+                  eyebrow="Trip planner",
+                  tags=[f"🌍 {len(planner.DESTINATIONS)} destinations", "🗺️ Live maps", "☀️ 16-day weather",
+                        "📅 Calendar export"])
+    ui_theme.steps([("Choose where & when", "Destination, dates and who's going."),
+                    ("Tell us what you like", "Interests and how busy each day should be."),
+                    ("Get your itinerary", "Edit stops, book visits and save the plan.")])
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        st.caption("Popular:")
+        for pid in POPULAR:
+            if pid in planner.DESTINATIONS:
+                st.button("📍 " + planner.DESTINATIONS[pid]["name"].split(",")[0], key="popular_" + pid, type="secondary",
+                          on_click=_pick_destination, args=(pid,))
     form, preview = st.columns([1.1, 1], gap="large")
     with form:
-        tags = {"All": None, "US cities": "city", "Parks": "national_park", "Islands": "island", "Global": "international"}
-        group = st.radio("Destination type", list(tags), horizontal=True, label_visibility="collapsed")
-        options = [k for k, c in planner.DESTINATIONS.items() if not tags[group] or c["category"] == tags[group]]
-        city_id = st.selectbox("Destination", options, index=options.index("san-francisco") if "san-francisco" in options else 0,
-                               format_func=lambda k: planner.DESTINATIONS[k]["name"])
-        city = planner.DESTINATIONS[city_id]
-        today = datetime.now(ZoneInfo(city["timezone"])).date()
-        with st.form("create_trip", border=False):
-            dates = st.date_input("Travel dates", (today+timedelta(days=7), today+timedelta(days=9)),
-                                  format="YYYY-MM-DD")
-            c1,c2,c3 = st.columns([1,1,1.25])
-            adults = c1.number_input("Adults", 1, guard.MAX_TRAVELERS, 2)
-            children = c2.number_input("Children", 0, guard.MAX_TRAVELERS-1, 0)
-            budget = c3.number_input("Budget (USD)", 0, guard.MAX_BUDGET, 1800, step=50, help="Group budget. Use 0 to leave it open.")
-            interests = st.multiselect("Interests", list(planner.CATEGORIES),
-                                       default=["Parks", "Landmarks"] if city["category"] == "national_park"
-                                       else ["Landmarks", "Museums", "Food"])
-            pace = st.radio("Stops per day", range(2, planner.MAX_STOPS_PER_DAY + 1), index=1, horizontal=True,
-                            help="Some days may have fewer stops if there aren't enough distinct places nearby.")
-            use_ai = False
-            if config.IS_GEMINI and not config.DEMO_MODE:
-                use_ai = st.checkbox("Plan with AI", value=True,
-                                     help="Send your trip details, preferences and nearby places to the planning service when you submit.")
-                request = st.text_input("Preferences (optional)", max_chars=800,
-                                        placeholder="Keep walks short and include a museum on day two.")
-            submit = st.form_submit_button("Build itinerary", type="primary", use_container_width=True)
+        with st.container(key="card_create"):
+            group = st.radio("Destination type", list(DEST_TYPES), horizontal=True, label_visibility="collapsed",
+                             key="dest_type")
+            options = [k for k, c in planner.DESTINATIONS.items() if not DEST_TYPES[group] or c["category"] == DEST_TYPES[group]]
+            if st.session_state.get("dest_city") not in options:
+                st.session_state.dest_city = "san-francisco" if "san-francisco" in options else options[0]
+            city_id = st.selectbox("Destination", options, key="dest_city",
+                                   format_func=lambda k: planner.DESTINATIONS[k]["name"])
+            city = planner.DESTINATIONS[city_id]
+            today = datetime.now(ZoneInfo(city["timezone"])).date()
+            with st.form("create_trip", border=False):
+                dates = st.date_input("Travel dates", (today+timedelta(days=7), today+timedelta(days=9)),
+                                      format="YYYY-MM-DD", help=f"Trips can be 1–{guard.MAX_TRIP_DAYS} days.")
+                c1,c2,c3 = st.columns([1,1,1.25])
+                adults = c1.number_input("Adults", 1, guard.MAX_TRAVELERS, 2)
+                children = c2.number_input("Children", 0, guard.MAX_TRAVELERS-1, 0)
+                budget = c3.number_input("Budget (USD)", 0, guard.MAX_BUDGET, 1800, step=50, help="Group budget. Use 0 to leave it open.")
+                interests = st.multiselect("Interests", list(planner.CATEGORIES),
+                                           default=["Parks", "Landmarks"] if city["category"] == "national_park"
+                                           else ["Landmarks", "Museums", "Food"],
+                                           format_func=lambda k: f"{ui_theme.KIND_ICONS.get(k, '')} {k}")
+                pace = st.radio("Stops per day", range(2, planner.MAX_STOPS_PER_DAY + 1), index=1, horizontal=True,
+                                help="Some days may have fewer stops if there aren't enough distinct places nearby.")
+                use_ai = False
+                if config.IS_GEMINI and not config.DEMO_MODE:
+                    use_ai = st.checkbox("Plan with AI", value=True,
+                                         help="Send your trip details, preferences and nearby places to the planning service when you submit.")
+                    request = st.text_input("Preferences (optional)", max_chars=800,
+                                            placeholder="Keep walks short and include a museum on day two.")
+                submit = st.form_submit_button("Build itinerary", type="primary", use_container_width=True,
+                                               icon=":material/auto_awesome:")
     with preview:
-        st.subheader(city["name"])
-        st.caption(city["short_subtitle"])
+        local = datetime.now(ZoneInfo(city["timezone"])).strftime("%H:%M")
+        ui_theme.destination_card(city, local)
         _map(city, [])
-        st.caption(f"{len(planner.DESTINATIONS)} destinations  ·  {city['timezone']}")
+        st.caption(f"Time zone · {city['timezone']}. Places come from Wikipedia and Wikidata; check hours before visiting.")
     if not submit:
         return
     if len(dates) != 2 or not 0 <= (dates[1]-dates[0]).days < guard.MAX_TRIP_DAYS:
@@ -230,32 +257,82 @@ def _rate_plan(trace_id):
         st.session_state.fb_sent.add(trace_id)
 
 
+def _date_label(day, fmt="%a, %b %d"):
+    return date.fromisoformat(day).strftime(fmt)
+
+
+def _itinerary_text(trip):
+    """A plain-text copy of the plan to print, share or keep offline."""
+    lines = [f"{trip['city']} · {trip['start_date']} – {trip['end_date']} · {trip['travelers']} travelers", ""]
+    for n, day in enumerate(trip["days"], 1):
+        lines.append(f"Day {n} · {_date_label(day, '%A, %B %d')}")
+        stops = [s for s in trip["itinerary"] if s["date"] == day]
+        if not stops:
+            lines.append("  Open day")
+        for i, s in enumerate(stops, 1):
+            booked = "  [booked]" if s["status"] == "booked" else ""
+            lines.append(f"  {i}. {s['time']}–{s['end']}  {s['activity']} ({s['kind']}){booked}")
+        if stops:
+            lines.append(f"  Route: {planner.directions(stops)}")
+        lines.append("")
+    for order in trip_services.confirmed(trip):
+        lines.append(f"Booking · {order['item']} · ${order['total_usd']:,.2f}")
+    lines.append("Times are suggestions. Check hours, access and prices with each venue.")
+    return "\n".join(lines)
+
+
+def _travelers(trip):
+    adults, children = trip.get("adults", trip["travelers"]), trip.get("children", 0)
+    text = f"{adults} adult{'s' if adults != 1 else ''}"
+    return text + (f" · {children} child{'ren' if children != 1 else ''}" if children else "")
+
+
 def _show(trip):
     city = planner.DESTINATIONS[trip["destination"]]
-    title, download, save = st.columns([3, 1.2, 1], vertical_alignment="center")
-    title.title(trip["city"])
-    download.download_button("Export calendar", planner.calendar_bytes(trip),
-                             file_name=trip["destination"]+"-"+trip["start_date"]+".ics",
-                             mime="text/calendar", use_container_width=True,
-                             on_click=metrics.activity, args=("Calendar export",))
+    nights = len(trip["days"])
+    ui_theme.hero(trip["city"],
+                  f"{_date_label(trip['start_date'], '%a, %b %d')} – {_date_label(trip['end_date'], '%a, %b %d, %Y')}",
+                  eyebrow="Your trip",
+                  tags=[f"📅 {nights} day{'s' if nights != 1 else ''}", f"👥 {_travelers(trip)}",
+                        f"🕒 {city['timezone']}",
+                        "✨ Planned with AI" if trip.get("planner") else "📍 Grouped by distance"]
+                       + [f"{ui_theme.KIND_ICONS.get(i, '')} {i}" for i in trip.get("interests", [])[:4]])
     path = _saved_dir() / (trip["trip_id"] + ".json")
-    if save.button("Save changes" if path.exists() else "Save trip", type="primary", use_container_width=True):
-        store.write_json(path, trip)
-        metrics.activity("Save")
-        st.rerun()
-    st.caption(f"{trip['start_date']} – {trip['end_date']}  ·  {trip['travelers']} travelers  ·  "
-               f"{len(trip['itinerary'])} stops  ·  {city['timezone']}")
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        if st.button("Save changes" if path.exists() else "Save trip", type="primary", icon=":material/bookmark:"):
+            store.write_json(path, trip)
+            metrics.activity("Save")
+            ui_theme.flash("Trip saved", "💾")
+            st.rerun()
+        st.download_button("Export calendar", planner.calendar_bytes(trip),
+                           file_name=trip["destination"]+"-"+trip["start_date"]+".ics",
+                           mime="text/calendar", icon=":material/event:",
+                           on_click=metrics.activity, args=("Calendar export",))
+        st.download_button("Download itinerary", _itinerary_text(trip),
+                           file_name=trip["destination"]+"-"+trip["start_date"]+".txt",
+                           mime="text/plain", icon=":material/description:", on_click="ignore")
+    expenses, reserved, left = trip_services.budget(trip)
+    total = expenses + reserved
+    booked = len(trip_services.confirmed(trip))
+    ui_theme.stats([
+        ("Days", nights, f"{_date_label(trip['start_date'], '%b %d')} – {_date_label(trip['end_date'], '%b %d')}"),
+        ("Stops", len(trip["itinerary"]), f"{len(trip['places'])} places nearby"),
+        ("Bookings", booked, f"${reserved:,.0f} recorded" if booked else "None recorded yet"),
+        ("Over budget" if left is not None and left < 0 else "Budget left",
+         f"${abs(left):,.0f}" if left is not None else "Open",
+         f"of ${trip['budget_usd']:,.0f} · ${total:,.0f} used" if left is not None else "No budget set",
+         left is not None and left < 0),
+    ])
     with st.sidebar:
         st.subheader("Budget")
-        expenses, reserved, left = trip_services.budget(trip)
-        total = expenses + reserved
         if left is not None:
             st.metric("Remaining" if left >= 0 else "Over budget", f"${abs(left):,.2f}")
             st.progress(min(total / trip["budget_usd"], 1.))
         st.caption(f"${expenses:,.2f} in group expenses")
         if reserved:
             st.caption(f"${reserved:,.2f} in recorded bookings")
-        if st.session_state.get("previous_plan") and st.button("Undo last change", use_container_width=True):
+        if st.session_state.get("previous_plan") and st.button("Undo last change", use_container_width=True,
+                                                               icon=":material/undo:"):
             metrics.activity("Undo")
             trip_tools_ui.leave_review()
             st.session_state.pop("live_results", None)
@@ -274,6 +351,8 @@ def _show(trip):
         st.session_state.plan_tool = "Itinerary"
     section = st.segmented_control("Trip tools", ["Itinerary", "Bookings", "Help on site"],
                                    key="plan_tool", label_visibility="collapsed", required=True,
+                                   format_func={"Itinerary": "🗓️ Itinerary", "Bookings": "🎟️ Bookings",
+                                                "Help on site": "🧭 Help on site"}.get,
                                    on_change=trip_tools_ui.leave_review)
     if section == "Bookings":
         trip_tools_ui.bookings(trip, _change)
@@ -291,49 +370,58 @@ def _show(trip):
     days = trip["days"]
     if "active_day" not in st.session_state and st.session_state.get("last_day") in days:
         st.session_state.active_day = st.session_state.last_day
-    day = st.radio("Day", days, format_func=lambda d: date.fromisoformat(d).strftime("%a, %b %d"),
+    day = st.radio("Day", days, format_func=lambda d: f"Day {days.index(d) + 1} · {_date_label(d)}",
                    key="active_day", horizontal=True, label_visibility="collapsed")
     st.session_state.last_day = day
     stops = [s for s in trip["itinerary"] if s["date"] == day]
     places = {p["id"]:p for p in trip["places"]}
-    agenda, map_view = st.columns([1,1], gap="large")
+    agenda, map_view = st.columns([1.05, 1], gap="large")
     with map_view:
         weather = _weather_panel(city, day, trip["destination"])
         _map(city, stops)
         if stops:
-            st.link_button("Open route in Google Maps", planner.directions(stops), use_container_width=True)
+            st.link_button("Open route in Google Maps", planner.directions(stops), use_container_width=True,
+                           icon=":material/directions:")
         st.caption("Stops come from Wikipedia and Wikidata. Times are suggestions. "
                    "Check access, hours and prices with the venue. Complete bookings with the provider.")
     with agenda:
         if section == "Help on site":
             trip_tools_ui.help_on_site(trip, day, stops, weather, _change)
             return
+        note = f"{len(stops)} stop{'s' if len(stops) != 1 else ''} · {stops[0]['time']}–{stops[-1]['end']}" if stops else "Open day"
+        ui_theme.section(f"Day {days.index(day) + 1} · {_date_label(day, '%A, %b %d')}", note)
         for order in trip_services.confirmed(trip):
             if order["kind"] == "hotel" and day in (order["check_in"], order["check_out"]):
                 action = "Check in" if day == order["check_in"] else "Check out"
                 label = "Simulated stay" if order.get("simulated") else "Recorded stay"
-                st.info(f"{action} · {order['item']} · {label}")
+                st.info(f"{action} · {order['item']} · {label}", icon="🏨")
             elif order["kind"] == "activity" and order["date"] == day:
-                st.info(f"Additional booking · {order['item']} · Check the time on your ticket.")
-        st.subheader("Day " + str(days.index(day)+1))
+                st.info(f"Additional booking · {order['item']} · Check the time on your ticket.", icon="🎟️")
         if not stops:
-            st.info("No stops scheduled. Add a stop below or leave this day open.")
+            st.info("No stops scheduled. Add a stop below or leave this day open.", icon="🌤️")
         for i, stop in enumerate(stops, 1):
             p = places[stop["place_id"]]
-            with st.container(border=True):
-                st.caption(f"{stop['time']} – {stop['end']}   ·   {stop['kind']}")
-                st.subheader(f"{i}. " + stop["activity"])
-                links = [f"[Directions]({planner.directions([stop])})",
-                         f"[Wikipedia](https://en.wikipedia.org/?curid={p['id']})"]
+            booked = stop["status"] == "booked"
+            if i > 1:
+                prev = stops[i - 2]
+                km = planner.distance(prev["point"], stop["point"])
+                walk = trip_services.walking_minutes(prev, stop)
+                ui_theme.travel_gap(f"🚶 about {walk} min on foot · {km:.1f} km" if walk <= 40
+                                    else f"🚌 {km:.1f} km · consider transit or a ride")
+            with st.container(key=f"stop_{'booked_' if booked else ''}{stop['place_id']}"):
+                ui_theme.stop_header(i, stop["time"], stop["end"], stop["kind"], stop["activity"], booked)
+                links = [f"🧭 [Directions]({planner.directions([stop])})",
+                         f"📖 [Wikipedia](https://en.wikipedia.org/?curid={p['id']})"]
                 if p.get("website"):
-                    links.append("[Website](" + p["website"].replace("(", "%28").replace(")", "%29").replace(" ", "%20") + ")")
-                st.markdown("  ·  ".join(links))
-                booked = stop["status"] == "booked"
+                    links.append("🌐 [Website](" + p["website"].replace("(", "%28").replace(")", "%29").replace(" ", "%20") + ")")
                 if booked:
                     booking = planner.fixed_visits(trip)[stop["place_id"]]
                     st.caption("Simulated booking" if booking.get("simulated") else "Booked externally · Recorded by you")
-                st.button("Manage booking" if booked else "Book a visit", key=f"book_{stop['place_id']}",
-                          on_click=trip_tools_ui.open_bookings, args=(stop["place_id"],), type="tertiary")
+                with st.container(horizontal=True, vertical_alignment="center"):
+                    st.markdown("  ·  ".join(links))
+                    st.button("Manage booking" if booked else "Book a visit", key=f"book_{stop['place_id']}",
+                              on_click=trip_tools_ui.open_bookings, args=(stop["place_id"],), type="tertiary",
+                              icon=":material/confirmation_number:")
         _edit_day(trip, day, f"{trip['trip_id']}_{day}_{st.session_state.plan_revision}")
 
 
@@ -346,35 +434,52 @@ def _weather_panel(city, day, destination):
         except (OSError, ValueError, KeyError, TypeError):
             w = None
         if w:
-            rain = f"  ·  {w['rain']}% precipitation" if w["rain"] is not None else ""
-            st.markdown(f"**{w['low']:.0f} – {w['high']:.0f} °C**{rain}  ·  [Open-Meteo](https://open-meteo.com/)")
+            ui_theme.weather(w["low"], w["high"], w["rain"])
         else:
             st.caption("Weather unavailable. Open this trip again to retry.")
     else:
-        st.caption("This date is outside the 16-day weather forecast.")
+        st.caption("🌦️ This date is outside the 16-day weather forecast.")
     return w
+
+
+def _delete_saved(path: Path, label: str):
+    path.unlink(missing_ok=True)
+    ui_theme.flash(f"Deleted {label}", "🗑️")
 
 
 def render():
     trip = st.session_state.get("active_plan")
     root = _saved_dir()
+    ui_theme.show_flash()
     with st.sidebar:
-        if trip and st.button("+ New trip", use_container_width=True):
+        if trip and st.button("+ New trip", use_container_width=True, type="primary"):
             _open(None)
         st.subheader("Saved trips")
         st.caption("Saved locally across restarts." if _local() else "Saved in this browser session only.")
         if trip:
             saved = store.read_json(root / (trip["trip_id"] + ".json"))
-            st.caption("✓ Saved" if saved == trip else "Unsaved changes · save before switching trips.")
+            st.caption("✓ Saved" if saved == trip else "⚠️ Unsaved changes · save before switching trips.")
         files = sorted(root.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
         if not files:
-            st.caption("No trips saved yet.")
+            st.caption("No trips saved yet. Build a trip and select **Save trip** to keep it here.")
         for f in files:
             saved = store.read_json(f)
-            if saved and st.button(f"{saved['city']} · {saved['start_date']}", key=f.stem, use_container_width=True):
+            if not saved:
+                continue
+            label = f"{saved['city']} · {saved['start_date']}"
+            current = bool(trip) and saved.get("trip_id") == trip.get("trip_id")
+            open_col, menu_col = st.columns([5, 1], vertical_alignment="center", gap="small")
+            if open_col.button(label, key=f.stem, use_container_width=True,
+                               type="secondary", icon=":material/location_on:" if current else ":material/luggage:"):
                 metrics.activity("Reopen")
                 _open(saved)
+            with menu_col.popover("", icon=":material/more_vert:", help="Trip options"):
+                st.caption(f"Delete **{saved['city']}** ({saved['start_date']})? This can't be undone.")
+                st.button("Delete trip", key="delete_" + f.stem, type="primary", icon=":material/delete:",
+                          on_click=_delete_saved, args=(f, label))
+    ui_theme.help_panel()
     if trip:
         _show(trip)
     else:
         _create()
+    ui_theme.footer()
