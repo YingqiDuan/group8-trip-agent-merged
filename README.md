@@ -1,6 +1,6 @@
 # Group 8 trip agent
 
-The default **Trip planner** builds editable itineraries from nearby places. The sidebar also opens
+The default **Trip planner** builds editable itineraries from nearby places. The navigation bar at the top also opens
 the original **Boston demo**, which uses a separate trip record, simulated bookings and a chat workflow.
 
 ## Trip planner
@@ -188,7 +188,9 @@ Every reply has a "How the agent got here" panel: router decision, each ReAct st
 
 | Path | What it does |
 |---|---|
-| `app.py` | Streamlit UI: scenarios, demo controls, trip record, approval card, agent trace |
+| `app.py` | Streamlit entry point: session setup, access code and the top navigation bar |
+| `views/boston_demo.py` | Boston demo page: scenarios, demo controls, trip record, approval card, agent trace |
+| `agent/ui_theme.py`, `assets/` | Shared styling, page components and logo |
 | `agent/graph.py` | The LangGraph graph: router, context, ReAct loop, approval gate, re-check, purchase, validator |
 | `agent/prompts.py` | A5 system prompt v5.2, router, app notes and A6 release hash |
 | `agent/context.py` | Builds the per-turn state block (time, location, budget, profile, trip record) |

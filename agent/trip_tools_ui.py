@@ -83,12 +83,12 @@ def _review(trip, pending, change):
 
 def _orders(trip, change):
     active = services.confirmed(trip)
-    st.subheader("My bookings")
+    st.subheader("🎟️ My bookings")
     if not active:
         st.caption("No confirmed bookings for this trip.")
     for order in active:
         oid = order["order_id"]
-        with st.container(border=True):
+        with st.container(key=f"offercard_order_{oid}"):
             simulated = order.get("simulated", False)
             st.caption(f"Simulated · {order['confirmation']}" if simulated else "Booked externally · Recorded by you")
             st.text(order["item"])
@@ -161,7 +161,7 @@ def bookings(trip, change):
     with history:
         _orders(trip, change)
     with selection:
-        st.subheader("Compare offers")
+        st.subheader("🔎 Compare offers")
         if not practice:
             live_booking_ui.show_offers(trip, pid, qty)
             return
@@ -177,7 +177,7 @@ def bookings(trip, change):
                 st.caption("One-night stay with checkout the next day.")
         st.caption("Totals include taxes and fees. Cancel any simulated booking for a full refund.")
         for o in options:
-            with st.container(border=True):
+            with st.container(key="offercard_" + o["offer_id"]):
                 st.write(o["item"])
                 unit = "room per night" if kind == "Hotels" else "ticket"
                 st.caption(f"{o['provider']} · ${o['rate_usd']:.2f} per {unit} before fees")
@@ -191,7 +191,8 @@ def bookings(trip, change):
 
 
 def help_on_site(trip, day, stops, weather, change):
-    st.subheader("Help on site")
+    st.subheader("🧭 Help on site")
+    st.caption("Something changed on the day? Find a nearby alternative, skip a stop or shift your schedule.")
     if not stops:
         st.info("This day has no stops. Add one in Itinerary or choose another day.")
         return
@@ -240,11 +241,11 @@ def help_on_site(trip, day, stops, weather, change):
         if not choices:
             st.info("No unused places match. Try a longer walk or change the indoor filter.")
         for place in choices[:4]:
-            with st.container(border=True):
-                st.write(place["name"])
+            with st.container(key=f"offercard_alt_{place['id']}"):
+                st.write(f"**{place['name']}**")
                 st.caption(f"{place['kind']} · {place['km']:.1f} km away · about {place['walk']} min on foot")
                 directions, replace = st.columns(2)
-                directions.link_button("Walking route", planner.directions([current, place]) + "&travelmode=walking")
+                directions.link_button("Walking route", icon=":material/directions_walk:", url=planner.directions([current, place]) + "&travelmode=walking")
                 if replace.button("Replace stop", key=f"replace_{pid}_{place['id']}"):
                     updated = services.replace_stop(trip, pid, place["id"])
                     metrics.activity("On-site replacement")
